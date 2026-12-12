@@ -9,6 +9,9 @@ const socket = io();
 console.log("🔌 Attempting to connect to Socket.io...");
 socket.on("connect", () => {
   console.log("✅ Socket.io connected:", socket.id);
+  if (state.roomJoined) {
+    socket.emit("join-room", { roomId: state.roomId, userName: state.userName });
+  }
 });
 socket.on("disconnect", (reason) => {
   console.warn("❌ Socket.io disconnected:", reason);
@@ -21,7 +24,7 @@ socket.on("connect_error", (error) => {
 const state = {
   roomId: window.location.pathname.split("/").pop(),
   userName: sessionStorage.getItem("userName") || "Guest",
-  localStream: null,
+  localStream: new MediaStream(),
   screenStream: null,
   peers: new Map(),      // socketId → RTCPeerConnection
   peerStreams: new Map(), // socketId → MediaStream
@@ -35,10 +38,11 @@ const state = {
   callStartTime: null,
   timerInterval: null,
   unreadCount: 0,
-  sidebarOpen: true,
+  sidebarOpen: !window.matchMedia("(max-width: 760px)").matches,
   ytPlayer: null,
   ytPlayerReady: false,
   ytSyncing: false,
+  roomJoined: false,
 };
 
 // ── ICE Servers (STUN) ─────────────────────────
@@ -97,10 +101,24 @@ const els = {
 
 // ── Init ───────────────────────────────────────
 async function init() {
+  els.sidebar.classList.toggle("collapsed", !state.sidebarOpen);
+
   if (!state.userName || state.userName === "Guest") {
-    const name = prompt("Enter your display name:") || "Guest";
-    state.userName = name;
-    sessionStorage.setItem("userName", name);
+    const name = prompt("Enter your display name:");
+    state.userName = (name || "Guest").trim().replace(/\s+/g, " ").slice(0, 32);
+    sessionStorage.setItem("userName", state.userName);
+  } else {
+    state.userName = state.userName.trim().replace(/\s+/g, " ").slice(0, 32);
+  }
+
+  try {
+    const configResponse = await fetch("/api/config", { cache: "no-store" });
+    if (configResponse.ok) {
+      const config = await configResponse.json();
+      if (Array.isArray(config.iceServers)) iceServers.iceServers = config.iceServers;
+    }
+  } catch (error) {
+    console.warn("Could not load network configuration:", error);
   }
 
   els.roomCodeDisplay.textContent = state.roomId;
@@ -114,6 +132,9 @@ async function init() {
       video: { width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: { echoCancellation: true, noiseSuppression: true },
     });
+    state.localStream.getTracks().forEach((track) => {
+      track.enabled = track.kind === "video" ? !state.isVideoOff : !state.isAudioMuted;
+    });
     els.localVideo.srcObject = state.localStream;
     console.log("✅ Camera & microphone access granted");
     showToast("Camera & microphone ready", "success");
@@ -123,6 +144,9 @@ async function init() {
     try {
       console.log("🎤 Requesting audio-only access...");
       state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      state.localStream.getAudioTracks().forEach((track) => {
+        track.enabled = !state.isAudioMuted;
+      });
       console.log("✅ Audio-only access granted");
     } catch (e) {
       console.error("❌ No media access available:", e);
@@ -131,7 +155,18 @@ async function init() {
     setVideoOff(true);
   }
 
-  socket.emit("join-room", { roomId: state.roomId, userName: state.userName });
+  socket.emit("join-room", { roomId: state.roomId, userName: state.userName }, (result) => {
+    if (!result?.ok) {
+      showToast(result?.error || "Could not join this meeting", "error", 5000);
+      return;
+    }
+    state.roomJoined = true;
+    socket.emit("media-state", {
+      roomId: state.roomId,
+      video: !state.isVideoOff,
+      audio: !state.isAudioMuted,
+    });
+  });
   addParticipant("local", state.userName, true);
   startCallTimer();
   updateGridLayout();
@@ -214,23 +249,26 @@ function createPeer(remoteSocketId, isInitiator) {
   }
 
   state.peers.set(remoteSocketId, pc);
+  updateGridLayout();
   return pc;
 }
 
 // ── Remote Tile ─────────────────────────────────
 function addRemoteTile(socketId, userName) {
+  if (document.getElementById(`tile-${socketId}`)) return;
+
   const tile = document.createElement("div");
   tile.className = "video-tile";
   tile.id = `tile-${socketId}`;
 
-  const initial = userName.charAt(0).toUpperCase();
+  const initial = (userName || "?").charAt(0).toUpperCase();
 
   tile.innerHTML = `
     <video autoplay playsinline></video>
     <div class="video-overlay">
       <div class="user-label">
         <i class="fas fa-user-circle"></i>
-        <span>${userName}</span>
+        <span class="tile-user-name"></span>
       </div>
       <div class="tile-indicators">
         <span class="indicator" id="mic-${socketId}" title="Mic on">
@@ -239,10 +277,13 @@ function addRemoteTile(socketId, userName) {
       </div>
     </div>
     <div class="no-video-placeholder" id="noVideo-${socketId}" style="display:none">
-      <div class="avatar-placeholder">${initial}</div>
-      <span>${userName}</span>
+      <div class="avatar-placeholder"></div>
+      <span class="tile-avatar-name"></span>
     </div>
   `;
+  tile.querySelector(".tile-user-name").textContent = userName;
+  tile.querySelector(".avatar-placeholder").textContent = initial;
+  tile.querySelector(".tile-avatar-name").textContent = userName;
 
   els.videoGrid.appendChild(tile);
   updateGridLayout();
@@ -263,16 +304,18 @@ function removeRemoteTile(socketId) {
 
 // ── Participant List ────────────────────────────
 function addParticipant(socketId, userName, isLocal = false) {
+  if (document.getElementById(`participant-${socketId}`)) return;
+
   const item = document.createElement("div");
   item.className = "participant-item";
   item.id = `participant-${socketId}`;
 
-  const initial = userName.charAt(0).toUpperCase();
+  const initial = (userName || "?").charAt(0).toUpperCase();
 
   item.innerHTML = `
-    <div class="participant-avatar">${initial}</div>
+    <div class="participant-avatar"></div>
     <div class="participant-info">
-      <div class="participant-name">${userName} ${isLocal ? "(You)" : ""}</div>
+      <div class="participant-name"></div>
       <div class="participant-status">In meeting</div>
     </div>
     <div class="participant-icons">
@@ -280,6 +323,8 @@ function addParticipant(socketId, userName, isLocal = false) {
       <span class="p-icon active" id="pvid-${socketId}"><i class="fas fa-video"></i></span>
     </div>
   `;
+  item.querySelector(".participant-avatar").textContent = initial;
+  item.querySelector(".participant-name").textContent = `${userName}${isLocal ? " (You)" : ""}`;
   els.participantsList.appendChild(item);
 }
 
@@ -683,11 +728,14 @@ function appendChatMessage(message, userName, time, isOwn = false) {
   div.className = `chat-msg ${isOwn ? "own" : ""}`;
   div.innerHTML = `
     <div class="chat-msg-header">
-      <span class="chat-msg-name ${isOwn ? "own" : ""}">${userName}</span>
-      <span class="chat-msg-time">${time}</span>
+      <span class="chat-msg-name ${isOwn ? "own" : ""}"></span>
+      <span class="chat-msg-time"></span>
     </div>
-    <div class="chat-msg-bubble">${escapeHtml(message)}</div>
+    <div class="chat-msg-bubble"></div>
   `;
+  div.querySelector(".chat-msg-name").textContent = userName;
+  div.querySelector(".chat-msg-time").textContent = time;
+  div.querySelector(".chat-msg-bubble").textContent = message;
   els.chatMessages.appendChild(div);
   els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
 

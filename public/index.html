@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Video Call App</title>
+  <title>NexMeet — Video calls, made simple</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -22,11 +22,12 @@
   <nav class="navbar">
     <div class="nav-brand">
       <div class="logo-icon"><i class="fas fa-video"></i></div>
-      <span class="brand-name">Video Call</span>
+      <span class="brand-name">NexMeet</span>
     </div>
     <div class="nav-links">
-      <a href="#features">Features</a>
+      <a href="#about">About</a>
       <a href="#how-it-works">How it works</a>
+      <a href="#features">Features</a>
     </div>
   </nav>
 
@@ -35,14 +36,14 @@
     <div class="hero-content">
       <div class="hero-badge">
         <i class="fas fa-bolt"></i>
-        <span>Real-time • Secure • Free</span>
+        <span>Real-time meetings, beautifully simple</span>
       </div>
       <h1 class="hero-title">
-        Connect, Share &<br/>
-        <span class="gradient-text">Experience Together</span>
+        Meet without<br/>
+        <span class="gradient-text">limits or friction</span>
       </h1>
       <p class="hero-subtitle">
-        HD video calls with screen sharing, YouTube co-watching, and session recording — all in one place.
+        A fast, secure meeting space for teams, classrooms, and friends—with crisp video, live chat, screen sharing, and co-watching built in.
       </p>
 
       <!-- Action Cards -->
@@ -59,7 +60,7 @@
               id="createUserName"
               placeholder="Your display name"
               class="text-input"
-              maxlength="20"
+              maxlength="32"
             />
           </div>
           <button class="btn btn-primary" id="createRoomBtn">
@@ -84,7 +85,7 @@
               id="joinUserName"
               placeholder="Your display name"
               class="text-input"
-              maxlength="20"
+              maxlength="32"
             />
             <input
               type="text"
@@ -102,6 +103,104 @@
         </div>
       </div>
     </div>
+
+      <div class="meeting-showcase" aria-label="NexMeet meeting preview">
+        <div class="showcase-glow"></div>
+        <div class="meeting-window">
+          <div class="meeting-window-bar">
+            <div class="window-dots"><span></span><span></span><span></span></div>
+            <span class="window-status"><i class="fas fa-lock"></i> Design sync</span>
+            <span class="window-time">24:18</span>
+          </div>
+          <div class="meeting-preview-grid">
+            <div class="preview-person preview-person-main">
+              <div class="preview-avatar preview-avatar-one">A</div>
+              <span class="preview-name">Alex <i class="fas fa-microphone"></i></span>
+            </div>
+            <div class="preview-person">
+              <div class="preview-avatar preview-avatar-two">M</div>
+              <span class="preview-name">Maya</span>
+            </div>
+            <div class="preview-person">
+              <div class="preview-avatar preview-avatar-three">J</div>
+              <span class="preview-name">Jordan</span>
+            </div>
+            <div class="preview-person">
+              <div class="preview-avatar preview-avatar-four">S</div>
+              <span class="preview-name">Sam</span>
+            </div>
+          </div>
+          <div class="preview-controls">
+            <span><i class="fas fa-microphone"></i></span>
+            <span><i class="fas fa-video"></i></span>
+            <span><i class="fas fa-desktop"></i></span>
+            <span class="preview-control-active"><i class="fas fa-comment-dots"></i></span>
+            <span class="preview-leave"><i class="fas fa-phone-slash"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <section class="about-section" id="about">
+        <div class="section-heading">
+          <span class="section-kicker">About the product</span>
+          <h2>One meeting room. Every essential interaction.</h2>
+          <p>NexMeet combines a lightweight Express and Socket.IO signaling layer with direct WebRTC peer connections, keeping calls responsive while media travels securely between participants.</p>
+        </div>
+        <div class="architecture-grid">
+          <article class="architecture-card">
+            <span class="architecture-number">01</span>
+            <div class="architecture-icon"><i class="fas fa-globe"></i></div>
+            <h3>Browser experience</h3>
+            <p>Responsive meeting UI, room access, media controls, chat, and live participant states.</p>
+          </article>
+          <article class="architecture-card">
+            <span class="architecture-number">02</span>
+            <div class="architecture-icon"><i class="fas fa-bolt"></i></div>
+            <h3>Socket.IO signaling</h3>
+            <p>Room membership, presence, offers, answers, ICE candidates, chat, and synchronized actions.</p>
+          </article>
+          <article class="architecture-card">
+            <span class="architecture-number">03</span>
+            <div class="architecture-icon"><i class="fas fa-satellite-dish"></i></div>
+            <h3>WebRTC media</h3>
+            <p>Peer-to-peer camera and audio streams, STUN discovery, and optional TURN fallback.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="workflow-section" id="how-it-works">
+        <div class="section-heading">
+          <span class="section-kicker">Working flow</span>
+          <h2>From room link to live conversation</h2>
+          <p>Here is exactly what happens when someone starts or joins a NexMeet call.</p>
+        </div>
+        <div class="workflow-grid">
+          <article class="workflow-step">
+            <div class="workflow-icon"><i class="fas fa-user-plus"></i></div>
+            <span>Step 1</span>
+            <h3>Create or enter</h3>
+            <p>Add a display name. Create a unique room code or enter an existing eight-character code.</p>
+          </article>
+          <article class="workflow-step">
+            <div class="workflow-icon"><i class="fas fa-plug"></i></div>
+            <span>Step 2</span>
+            <h3>Join & negotiate</h3>
+            <p>The server validates the room, lists participants, and Socket.IO exchanges WebRTC connection data.</p>
+          </article>
+          <article class="workflow-step">
+            <div class="workflow-icon"><i class="fas fa-video"></i></div>
+            <span>Step 3</span>
+            <h3>Connect securely</h3>
+            <p>Camera and microphone streams establish peer connections through STUN and TURN when configured.</p>
+          </article>
+          <article class="workflow-step">
+            <div class="workflow-icon"><i class="fas fa-comments"></i></div>
+            <span>Step 4</span>
+            <h3>Collaborate live</h3>
+            <p>Chat, media controls, raised hands, screen sharing, YouTube playback, and recording stay in sync.</p>
+          </article>
+        </div>
+      </section>
 
     <!-- Features Preview -->
     <div class="features-strip" id="features">

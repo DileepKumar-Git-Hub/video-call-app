@@ -9,7 +9,7 @@ function showToast(msg, type = "info", duration = 3000) {
 }
 
 function validateName(name) {
-  return name.trim().length >= 2;
+  return name.trim().length >= 2 && name.trim().length <= 32;
 }
 
 // Create Room
@@ -40,7 +40,7 @@ document.getElementById("joinRoomBtn").addEventListener("click", () => {
     showToast("Please enter your name (min 2 characters)", "error");
     return;
   }
-  if (roomId.length !== 8) {
+  if (!/^[A-Z0-9]{8}$/.test(roomId)) {
     showToast("Please enter a valid 8-character room code", "error");
     return;
   }
