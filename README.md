@@ -1,5 +1,7 @@
 # NexMeet
 
+[![CI](https://github.com/DileepKumar-Git-Hub/video-call-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DileepKumar-Git-Hub/video-call-app/actions/workflows/ci.yml)
+
 NexMeet is a browser-based group calling app built with WebRTC and Socket.IO. It includes room links, camera and microphone controls, chat, screen sharing, synchronized YouTube playback, and local call recording.
 
 ## Features
@@ -40,7 +42,7 @@ The signaling and HTTP integration tests use real Socket.IO clients. To run brow
 
 ```powershell
 npx playwright install chromium
-npm run test:e2e
+npx playwright test
 ```
 
 The browser suite uses fake media devices and saves UI captures in `docs/screenshots/`.
